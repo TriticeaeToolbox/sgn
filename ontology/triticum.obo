@@ -1,5 +1,5 @@
 format-version: 1.2
-date: 20:11:2026 16:19
+date: 01:12:2026 10:34
 saved-by: djw64
 auto-generated-by: convert_obo.pl/1.1
 remark: This file was converted to an SGN-compatible obo file from a standard obo file [.temp-standard.obo]
@@ -4531,7 +4531,6 @@ name: 0-9 percentage scale
 namespace: wheat_trait_scale
 def: "0= No visible affection, 1= 10% coverage, 2= 20% coverage, 3= 30% coverage, 4= 40% coverage, 5= 50% coverage, 6= 60% coverage, 7= 70% coverage, 8= 80% coverage, 9= 90% coverage" []
 relationship: scale_of CO_321:0000278
-relationship: scale_of CO_321:0500185
 relationship: scale_of CO_321:0500186
 relationship: scale_of CO_321:0500187
 relationship: scale_of CO_321:0500188
@@ -4539,12 +4538,12 @@ relationship: scale_of CO_321:0500229
 relationship: scale_of CO_321:0500230
 relationship: scale_of CO_321:0000316
 relationship: scale_of CO_321:0000355
-relationship: scale_of CO_321:0000382
 relationship: scale_of CO_321:0000693
 relationship: scale_of CO_321:0000695
 relationship: scale_of CO_321:0000991
 relationship: scale_of CO_321:0500103
 relationship: scale_of CO_321:0500184
+relationship: scale_of CO_321:0500185
 
 [Term]
 id: CO_321:0000446/0
@@ -7897,6 +7896,90 @@ synonym: "5" EXACT []
 is_a: CO_321:0500560
 
 [Term]
+id: CO_321:0500561
+name: 0-10 percentage scale
+namespace: wheat_trait_scale
+def: "0= No visible affection, 1= 10% coverage, 2= 20% coverage, 3= 30% coverage, 4= 40% coverage, 5= 50% coverage, 6= 60% coverage, 7= 70% coverage, 8= 80% coverage, 9= 90% coverage, 10= 100% coverage" []
+relationship: scale_of CO_321:0000382
+
+[Term]
+id: CO_321:0500561/0
+name: No visible affection
+namespace: wheat_trait_scale
+synonym: "0" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/1
+name: 10% coverage
+namespace: wheat_trait_scale
+synonym: "1" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/2
+name: 20% coverage
+namespace: wheat_trait_scale
+synonym: "2" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/3
+name: 30% coverage
+namespace: wheat_trait_scale
+synonym: "3" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/4
+name: 40% coverage
+namespace: wheat_trait_scale
+synonym: "4" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/5
+name: 50% coverage
+namespace: wheat_trait_scale
+synonym: "5" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/6
+name: 60% coverage
+namespace: wheat_trait_scale
+synonym: "6" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/7
+name: 70% coverage
+namespace: wheat_trait_scale
+synonym: "7" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/8
+name: 80% coverage
+namespace: wheat_trait_scale
+synonym: "8" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/9
+name: 90% coverage
+namespace: wheat_trait_scale
+synonym: "9" EXACT []
+is_a: CO_321:0500561
+
+[Term]
+id: CO_321:0500561/10
+name: 100% coverage
+namespace: wheat_trait_scale
+synonym: "10" EXACT []
+is_a: CO_321:0500561
+
+[Term]
 id: CO_321:0001043
 name: Agronomic score - 1-5 scoring scale
 namespace: wheat_trait
@@ -8858,12 +8941,12 @@ relationship: variable_of CO_321:0500506
 
 [Term]
 id: CO_321:0501050
-name: Flag leaf senescence score - 0-9 percentage scale
+name: Flag leaf senescence score - 0-10 percentage scale
 namespace: wheat_trait
-def: "TRAIT: Flag leaf senescence. METHOD: Rate using a scale from 0 (0% senescence) to 10 (100% senescence) using the guide, in increments of 10%. SCALE: 0-9 percentage scale (0= No visible affection, 1= 10% coverage, 2= 20% coverage, 3= 30% coverage, 4= 40% coverage, 5= 50% coverage, 6= 60% coverage, 7= 70% coverage, 8= 80% coverage, 9= 90% coverage)" []
+def: "TRAIT: Flag leaf senescence. METHOD: Rate using a scale from 0 (0% senescence) to 10 (100% senescence) using the guide, in increments of 10%. SCALE: 0-10 percentage scale (0= No visible affection, 1= 10% coverage, 2= 20% coverage, 3= 30% coverage, 4= 40% coverage, 5= 50% coverage, 6= 60% coverage, 7= 70% coverage, 8= 80% coverage, 9= 90% coverage, 10= 100% coverage)" []
 relationship: variable_of CO_321:0000194
 relationship: variable_of CO_321:0000382
-relationship: variable_of CO_321:0000446
+relationship: variable_of CO_321:0500561
 
 [Term]
 id: CO_321:0501048
