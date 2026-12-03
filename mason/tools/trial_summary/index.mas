@@ -1,7 +1,15 @@
 <%args>
-  $year => undef;
-  $breeding_program_id => undef;
+  $year => undef,
+  $breeding_program_id => undef,
+  $experiments => (),
+  $breeding_programs => ()
 </%args>
+
+<%perl>
+  # sort experiments and breeding programs by name
+  @$experiments = sort { $a->{experiment_name} cmp $b->{experiment_name} } @$experiments;
+  @$breeding_programs = sort { $a->{breeding_program_name} cmp $b->{breeding_program_name} } @$breeding_programs;
+</%perl>
 
 <& '/page/page_title.mas', title => "Summarize trials" &>
 
@@ -39,7 +47,16 @@
                 <br /><br />
 
                 <label for="breeding_program_select_div">Choose a breeding program or experiment:</label>
-                <div id="breeding_program_select_div"></div>
+                <select id="breeding_program_select" class="form-control" name="breeding_program_select">
+                  <option value="" disabled>-- Experiments and Nurseries --</option>
+% foreach (@$experiments ) {
+                  <option value="<% $_->{experiment_id} %>" <% $_->{experiment_id} == $breeding_program_id ? 'selected' : '' %>><% $_->{experiment_name} %> (<% $_->{breeding_program_name} %>)</option>
+% }
+                  <option value="" disabled>-- Breeding Programs --</option>
+% foreach (@$breeding_programs ) {
+                  <option value="<% $_->{breeding_program_id} %>" <% $_->{breeding_program_id} == $breeding_program_id ? 'selected' : '' %>><% $_->{breeding_program_name} %></option>
+% }
+                </select>
 
                 <br /><br />
 
@@ -100,9 +117,9 @@
       get_select_box("years", "year_select_div", { 'auto_generate': 1, default: <% $year || 'undefined' %>, after_load: updateTrials });
       $("#year_select_div").change(updateTrials);
 
-      // Set list of breeding programs
-      get_select_box('breeding_programs', 'breeding_program_select_div', { empty: 1, include_folders: 1, default: <% $breeding_program_id || 'undefined' %>, after_load: updateTrials });
-      $("#breeding_program_select_div").change(updateTrials);
+      // Upate list of trials when breeding program / experiment changes
+      $("#breeding_program_select").change(updateTrials);
+      updateTrials();
 
       // Get lists of Trials and set select menu
       list = new CXGN.List();
