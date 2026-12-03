@@ -134,10 +134,39 @@ sub phenotype_upload_workflow : Path('/submit/pheno') Args(0) {
         return;
     }
 
-    # Add breeding programs
+    # Get breeding programs
     my $projects = CXGN::BreedersToolbox::Projects->new({ schema=> $schema });
     my $breeding_programs = $projects->get_breeding_programs();
-    $c->stash->{breeding_programs} = $breeding_programs;
+
+    my %bp_hash;
+    foreach my $bp (@$breeding_programs) {
+        $bp_hash{$bp->[0]} = {
+            breeding_program_id => $bp->[0],
+            breeding_program_name => $bp->[1],
+            contact_name => $bp->[4],
+            contact_email => $bp->[5],
+            contact_alert => $bp->[6],
+        };
+    }
+
+    # Get experiments
+    my $experiments = CXGN::Trial::Folder->get_trial_folders($schema);
+    my %exp_hash;
+    foreach my $exp (@$experiments) {
+        $exp_hash{$exp->{id}} = {
+            breeding_program_id => $exp->{breeding_program_id},
+            breeding_program_name => $exp->{breeding_program_name},
+            contact_name => $bp_hash{$exp->{breeding_program_id}}->{contact_name},
+            contact_email => $bp_hash{$exp->{breeding_program_id}}->{contact_email},
+            contact_alert => $bp_hash{$exp->{breeding_program_id}}->{contact_alert},
+            experiment_id => $exp->{id},
+            experiment_name => $exp->{name}
+        };
+    }
+
+    # Set experiments and breeding programs
+    $c->stash->{experiments} = [ values %exp_hash ];
+    $c->stash->{breeding_programs} = [ values %bp_hash ];
 
     $c->stash->{template} = '/submit/pheno.mas';
 }

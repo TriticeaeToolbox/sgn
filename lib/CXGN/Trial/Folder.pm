@@ -352,7 +352,7 @@ sub list {
         $projectprop_params{'projectprops.type_id'} = $folder_type_cvterm_id;
     }
 
-	my $breeding_program_rel = $schema->resultset('Project::ProjectRelationship')->search(\%object_project_params)->search_related("subject_project")->search_related("projectprops", \%projectprop_params, {'+select'=>'subject_project.name', '+as'=>'name' } );
+	my $breeding_program_rel = $schema->resultset('Project::ProjectRelationship')->search(\%object_project_params)->search_related("subject_project")->search_related("projectprops", \%projectprop_params, {'+select'=>'subject_project.name', '+as'=>'name', order_by => { -asc => 'subject_project.name' } } );
 
 	my @folders;
 	while (my $row = $breeding_program_rel->next()) {
@@ -362,6 +362,76 @@ sub list {
 	return @folders;
 }
 
+
+## T3 Class Methods
+
+# Get the trial folders nested under breeding programs
+# optionally filter for trials "tagged" to be included as an experiment
+sub get_trial_folders {
+    my $class = shift;
+    my $schema = shift;
+    my $tagged = shift;
+
+    my $trial_folder_type_id = SGN::Model::Cvterm->get_cvterm_row($schema, "trial_folder", "project_property")->cvterm_id();
+    my $folder_for_experiments_menu_type_id = SGN::Model::Cvterm->get_cvterm_row($schema, 'folder_for_experiments_menu', 'project_property')->cvterm_id();
+    my $bp_rel_type_id = SGN::Model::Cvterm->get_cvterm_row($schema, 'breeding_program_trial_relationship', 'project_relationship')->cvterm_id();
+    my $rs = $schema->resultset("Project::Project")->search(
+        {
+            'projectprops.type_id' => $tagged ? $folder_for_experiments_menu_type_id : $trial_folder_type_id,
+            'project_relationship_subject_projects.type_id' => $bp_rel_type_id
+        },
+        {
+            join => [ 'projectprops', { project_relationship_subject_projects => 'object_project' } ],
+            '+select' => [ 'object_project.project_id', 'object_project.name' ],
+            '+as' => [ 'breeding_program_id', 'breeding_program_name' ],
+            order_by => { -asc => 'me.name' }
+        }
+    );
+
+    my @folders;
+    while ( my $folder = $rs->next ) {
+        push(@folders, {
+            id => $folder->project_id,
+            name => $folder->name,
+            breeding_program_id => $folder->get_column('breeding_program_id'),
+            breeding_program_name => $folder->get_column('breeding_program_name')
+        });
+    }
+
+	return \@folders;
+}
+
+# Get the trials associated with a specific folder
+sub get_trials_in_folder {
+    my $class = shift;
+    my $schema = shift;
+    my $folder_id = shift;
+
+    my $trial_folder_type_id = SGN::Model::Cvterm->get_cvterm_row($schema, "trial_folder", "project_property")->cvterm_id();
+    my $bp_rel_type_id = SGN::Model::Cvterm->get_cvterm_row($schema, 'breeding_program_trial_relationship', 'project_relationship')->cvterm_id();
+    my $trial_rs = $schema->resultset('Project::ProjectRelationship')->search({
+        'me.object_project_id' => $folder_id,
+        'me.type_id' => $trial_folder_type_id,
+        'project_relationship_subject_projects.type_id' => $bp_rel_type_id
+    }, {
+        join => { subject_project => { project_relationship_subject_projects => 'object_project' } },
+        '+select' => [ 'subject_project.project_id', 'subject_project.name', 'object_project.project_id', 'object_project.name' ],
+        '+as' => [ 'trial_id', 'trial_name', 'breeding_program_id', 'breeding_program_name' ],
+        order_by => { -asc => 'subject_project.name' }
+    });
+
+    my @trials;
+    while ( my $trial = $trial_rs->next ) {
+        push(@trials, {
+            id => $trial->get_column('trial_id'),
+            name => $trial->get_column('trial_name'),
+            breeding_program_id => $trial->get_column('breeding_program_id'),
+            breeding_program_name => $trial->get_column('breeding_program_name')
+        });
+    }
+
+    return \@trials;
+}
 
 
 ### OBJECT METHODS

@@ -30,6 +30,7 @@ sub submit_trial_file_POST : Args(0) {
     my $name = $c->req->param("name");
     my $email = $c->req->param("email");
     my $breeding_program = $c->req->param("breeding-program");
+    my $experiment_name = $c->req->param("experiment_name");
     my $comments = $c->req->param("comments");
     my $uploads = $c->req->uploads->{"files"};
 
@@ -123,6 +124,7 @@ sub submit_trial_file_POST : Args(0) {
         $body .= "Email: $email\n";
         $body .= "Site: " . $main_production_site_url . "\n";
         $body .= "Breeding Program: " . $breeding_program_name . "\n";
+        $body .= "Experiment/Nursery: " . $experiment_name . "\n" if $experiment_name && $experiment_name ne '';
         if ( $breeding_program_contact_email && $breeding_program_contact_email ne '' ) {
             $body .= "Breeding Program Contact: ";
             $body .= "$breeding_program_contact_name " if $breeding_program_contact_name && $breeding_program_contact_name ne '';

@@ -1,12 +1,17 @@
 <%args>
     $name => "",
     $email => "",
+    $experiments => (),
     $breeding_programs => (),
     $user_role_names => (),
 </%args>
 
 <%perl>
     my %user_role_names_map = map { $_ => 1 } @$user_role_names;
+
+    # sort experiments and breeding programs by name
+    @$experiments = sort { $a->{experiment_name} cmp $b->{experiment_name} } @$experiments;
+    @$breeding_programs = sort { $a->{breeding_program_name} cmp $b->{breeding_program_name} } @$breeding_programs;
 </%perl>
 
 <& /page/page_title.mas, title=>"Submit Phenotype Data" &>
@@ -53,12 +58,17 @@
             <div class="row form-group">
                 <div class="col-sm-12">
                     <h3>Breeding Program</h3>
-                    <p>Select the breeding program that the data is associated with.</p>
+                    <p>Select the <em>experiment/nursery</em> or the <em>breeding program</em> that the data is associated with.</p>
                     <p>If this data is associated with a <strong>cooperative nursery</strong>, please select the nursery as the breeding program.</p>
 
                     <select id="breeding-program" class="form-control" name="breeding-program">
+                        <option value="" disabled>-- Experiments and Nurseries --</option>
+% foreach (@$experiments ) {
+                        <option value="<% $_->{breeding_program_id} %>" data-contact-name="<% $_->{contact_name} %>" data-contact-email="<% $_->{contact_email} %>" data-contact-alert="<% $_->{contact_alert} %>" data-experiment-name="<% $_->{experiment_name} %>"><% $_->{experiment_name} %> (<% $_->{breeding_program_name} %>)</option>
+% }
+                        <option value="" disabled>-- Breeding Programs --</option>
 % foreach (@$breeding_programs ) {
-                        <option value="<% $_->[0] %>" data-contact-name="<% $_->[4] %>" data-contact-email="<% $_->[5] %>" data-contact-alert="<% $_->[6] %>" <% exists $user_role_names_map{$_->[1]} ? 'selected' : '' %>><% $_->[1] %></option>
+                        <option value="<% $_->{breeding_program_id} %>" data-contact-name="<% $_->{contact_name} %>" data-contact-email="<% $_->{contact_email} %>" data-contact-alert="<% $_->{contact_alert} %>" <% exists $user_role_names_map{$_->{breeding_program_name}} ? 'selected' : '' %>><% $_->{breeding_program_name} %></option>
 % }
                         <option value="other">...other...</option>
                     </select>
@@ -193,6 +203,12 @@
         formData.delete("files");
         for (const file of FILES) {
             formData.append("files", file);
+        }
+
+        // Add the experiment name, if one is selected
+        const experimentName = jQuery("#breeding-program option:selected").data("experiment-name");
+        if ( experimentName ) {
+            formData.append("experiment_name", experimentName);
         }
 
         // Check the form
