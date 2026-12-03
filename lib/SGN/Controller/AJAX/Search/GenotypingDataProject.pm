@@ -22,6 +22,8 @@ use CXGN::Trial::Search;
 use CXGN::Genotype::GenotypingProject;
 use CXGN::Genotype::Protocol;
 use CXGN::Trial;
+use DateTime;
+use DateTime::Duration;
 
 BEGIN { extends 'Catalyst::Controller::REST' }
 
@@ -98,8 +100,6 @@ sub genotyping_data_public_search : Path('/ajax/genotyping_data_public/search') 
 sub genotyping_data_public_search_GET : Args(0) {
     my $self = shift;
     my $c = shift;
-    my $public_date;
-    my $create_date;
     my $bcs_schema = $c->dbic_schema('Bio::Chado::Schema', 'sgn_chado');
 
     my $trial_search = CXGN::Trial::Search->new({
@@ -108,10 +108,12 @@ sub genotyping_data_public_search_GET : Args(0) {
     });
     my ($data, $total_count) = $trial_search->search();
     my $copied_to_t3_cvterm_id = SGN::Model::Cvterm->get_cvterm_row($bcs_schema, 'copied_to_t3', 'project_property')->cvterm_id();
-    my $transferred = "";
     my @result;
     foreach (@$data){
         my $folder_string = '';
+        my $create_date = '';
+        my $public_date = '';
+        my $transferred = '';
 
 	my $q = "select create_date from project where project_id = ?";
 	my $h = $bcs_schema->storage->dbh()->prepare($q);
@@ -139,7 +141,7 @@ sub genotyping_data_public_search_GET : Args(0) {
 	$h = $bcs_schema->storage->dbh()->prepare($q);
         $h->execute($copied_to_t3_cvterm_id, $_->{trial_id});
         @info = $h->fetchrow_array();
-        $transferred = $info[0];
+        $transferred = $info[0] // '';
 
         if ($_->{folder_name}){
             $folder_string = "<a href=\"/folder/$_->{folder_id}\">$_->{folder_name}</a>";
