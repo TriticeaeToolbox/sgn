@@ -29,8 +29,9 @@ sub submit_trial_file_POST : Args(0) {
 
     my $name = $c->req->param("name");
     my $email = $c->req->param("email");
-    my $breeding_program = $c->req->param("breeding-program");
-    my $experiment_name = $c->req->param("experiment_name");
+    my $breeding_program_id = $c->req->param("breeding-program-id");
+    my $breeding_program_name = $c->req->param("breeding-program-name");
+    my $experiment_name = $c->req->param("experiment-name");
     my $comments = $c->req->param("comments");
     my $uploads = $c->req->uploads->{"files"};
 
@@ -46,15 +47,11 @@ sub submit_trial_file_POST : Args(0) {
     }
 
     # Parse the breeding program
-    my $breeding_program_name;
     my $breeding_program_contact_name;
     my $breeding_program_contact_email;
-    if ( $breeding_program eq "other" ) {
-        $breeding_program_name = $c->req->param("breeding-program-other");
-    }
-    elsif ( $breeding_program =~ m/^\d+$/ ) {
+    if ( $breeding_program_id =~ m/^\d+$/ ) {
         my $projects = CXGN::BreedersToolbox::Projects->new({ schema=> $c->dbic_schema("Bio::Chado::Schema") });
-        my $breeding_programs = $projects->get_breeding_programs([$breeding_program]);
+        my $breeding_programs = $projects->get_breeding_programs([$breeding_program_id]);
         if ( scalar(@$breeding_programs) == 1 ) {
             $breeding_program_name = $breeding_programs->[0]->[1];
             my $breeding_program_contact_alert = $breeding_programs->[0]->[6];

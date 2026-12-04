@@ -150,7 +150,7 @@ sub phenotype_upload_workflow : Path('/submit/pheno') Args(0) {
     }
 
     # Get experiments
-    my $experiments = CXGN::Trial::Folder->get_trial_folders($schema);
+    my $experiments = CXGN::Trial::Folder->get_trial_folders($schema, 1);
     my %exp_hash;
     foreach my $exp (@$experiments) {
         $exp_hash{$exp->{id}} = {

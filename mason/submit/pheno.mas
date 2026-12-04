@@ -7,12 +7,16 @@
 </%args>
 
 <%perl>
+    use JSON;
     my %user_role_names_map = map { $_ => 1 } @$user_role_names;
 
     # sort experiments and breeding programs by name
     @$experiments = sort { $a->{experiment_name} cmp $b->{experiment_name} } @$experiments;
     @$breeding_programs = sort { $a->{breeding_program_name} cmp $b->{breeding_program_name} } @$breeding_programs;
 </%perl>
+
+<& /util/import_css.mas, paths => ['/css/selectize.min.css'] &>
+<& /util/import_javascript.mas, classes => ['selectize-min'] &>
 
 <& /page/page_title.mas, title=>"Submit Phenotype Data" &>
 
@@ -61,18 +65,7 @@
                     <p>Select the <em>experiment/nursery</em> or the <em>breeding program</em> that the data is associated with.</p>
                     <p>If this data is associated with a <strong>cooperative nursery</strong>, please select the nursery as the breeding program.</p>
 
-                    <select id="breeding-program" class="form-control" name="breeding-program">
-                        <option value="" disabled>-- Experiments and Nurseries --</option>
-% foreach (@$experiments ) {
-                        <option value="<% $_->{breeding_program_id} %>" data-contact-name="<% $_->{contact_name} %>" data-contact-email="<% $_->{contact_email} %>" data-contact-alert="<% $_->{contact_alert} %>" data-experiment-name="<% $_->{experiment_name} %>"><% $_->{experiment_name} %> (<% $_->{breeding_program_name} %>)</option>
-% }
-                        <option value="" disabled>-- Breeding Programs --</option>
-% foreach (@$breeding_programs ) {
-                        <option value="<% $_->{breeding_program_id} %>" data-contact-name="<% $_->{contact_name} %>" data-contact-email="<% $_->{contact_email} %>" data-contact-alert="<% $_->{contact_alert} %>" <% exists $user_role_names_map{$_->{breeding_program_name}} ? 'selected' : '' %>><% $_->{breeding_program_name} %></option>
-% }
-                        <option value="other">...other...</option>
-                    </select>
-                    <input class="form-control" style="display: none" id="breeding-program-other" name="breeding-program-other" type="text" placeholder="Breeding Program Name" />
+                    <select id="breeding-program" class="form-control" name="breeding-program"></select>
                     <p id="breeding-program-contact" style="display: none; margin-top: 10px;"><strong>Uploaded data files will also be sent to:</strong> <span id="breeding-program-contact-name"></span> &lt;<span id="breeding-program-contact-email"></span>&gt;</p>
                 </div>
             </div>
@@ -113,6 +106,166 @@
 
 <script type="text/javascript">
     var FILES = [];
+
+    jQuery(document).ready(() => {
+        jQuery("#breeding-program").selectize({
+            options: [
+% foreach (@$experiments ) {
+                { group: "experiments", value: btoa('<% encode_json $_ %>'), experiment_id: "<% $_->{experiment_id} %>", experiment_name: "<% $_->{experiment_name} %>", breeding_program_id: "<% $_->{breeding_program_id} %>", breeding_program_name: "<% $_->{breeding_program_name} %>" },
+% } foreach (@$breeding_programs ) {
+                { group: "programs", value: btoa('<% encode_json $_ %>'), breeding_program_id: "<% $_->{breeding_program_id} %>", breeding_program_name: "<% $_->{breeding_program_name} %>" },
+% }
+            ],
+            valueField: "value",
+            optgroups: [
+                { value: "experiments", label: "Experiments & Nurseries" },
+                { value: "programs", label: "Breeding Programs" }
+            ],
+            optgroupValueField: "value",
+            optgroupLabelField: "label",
+            optgroupField: "group",
+            searchField: ["experiment_name", "breeding_program_name" ],
+            create: true,
+            createOnBlur: true,
+            render: {
+                item: function(item, escape) {
+                    let html = "<div style='background: #eee; padding: 2px 5px; border: 1px solid #ccc; border-radius: 4px; font-weight: semi-bold'>";
+                    if ( item?.experiment_name ) {
+                        html += `<span>${escape(item.experiment_name)} (${escape(item.breeding_program_name)})</span>`;
+                    }
+                    else if ( item?.breeding_program_name ) {
+                        html += `<span>${escape(item.breeding_program_name)}</span>`;
+                    }
+                    else if ( item?.text ) {
+                        html += `<span>${escape(item.text)}</span>`;
+                    }
+                    html += "</div>";
+                    return html;
+                },
+                option: function(item, escape) {
+                    let html = "<div style='display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 10px'>";
+                    if ( item?.experiment_name ) {
+                        html += `<span>${escape(item.experiment_name)}</span>`;
+                        html += `<span class="label label-default">${escape(item.breeding_program_name)}</span>`;
+                    } else if ( item?.breeding_program_name ) {
+                        html += `<span>${escape(item.breeding_program_name)}</span>`;
+                    }
+                    else if ( item?.text ) {
+                        html += `<span>${escape(item.text)}</span>`;
+                    }
+                    html += "</div>";
+                    return html;
+                },
+                optgroup_header: function(data, escape) {
+                    return `<div style='padding: 10px'><h4>${escape(data.label)}</h4></div>`;
+                }
+            },
+            onChange: function(value) {
+                try {
+                    value = JSON.parse(atob(value));
+
+                    const contactName = value?.contact_name;
+                    const contactEmail = value?.contact_email;
+                    const contactAlert = value?.contact_alert === 1;
+
+                    jQuery("#breeding-program-contact-email").text(contactEmail);
+                    jQuery("#breeding-program-contact-name").text(contactName);
+                    jQuery("#breeding-program-contact").css("display", contactAlert ? 'block' : 'none');
+                }
+                catch (e) { }
+            }
+        });
+
+        jQuery("#submit").click(onSubmit);
+    });
+
+    /**
+     * Submit the form to the AJAX controller
+     */
+    function onSubmit() {
+        jQuery("#submit").prop("disabled", true);
+
+        var form = document.getElementById('submission-form');
+        var formData = new FormData(form);
+
+        formData.delete("files");
+        for (const file of FILES) {
+            formData.append("files", file);
+        }
+
+        // Add the parsed breeding program selection
+        formData.delete("breeding-program");
+        const breedingProgramData = jQuery("#breeding-program").val();
+        if ( breedingProgramData ) {
+            try {
+                const parsed = JSON.parse(atob(breedingProgramData)) || {};
+                formData.append("breeding-program-name", parsed.breeding_program_name || '');
+                formData.append("breeding-program-id", parsed.breeding_program_id || '');
+                formData.append("experiment-name", parsed.experiment_name || '');
+            } catch (e) {
+                formData.append("breeding-program-name", breedingProgramData);
+            }
+        }
+
+        // Check the form
+        if ( !checkForm(formData) ) {
+            jQuery("#submit").removeAttr("disabled");
+            return;
+        }
+
+        // Submit the form
+        var xhr = new XMLHttpRequest();
+        xhr.onload = function () {
+            if (xhr.readyState === xhr.DONE) {
+                jQuery("#submit").removeAttr("disabled");
+                if (xhr.status === 200) {
+                    try {
+                        var resp = JSON.parse(xhr.response);
+                        if ( resp && resp.status && resp.status === "success" ) {
+                            alert("File(s) submitted. Thank you!");
+                            return;
+                        }
+                        else if ( resp && resp.status && resp.status === "error" ) {
+                            alert("File not submitted: " + resp.message);
+                            return;
+                        }
+                    } catch (exception) {}
+                }
+                alert("There was an error submitting the file.  Please try again later and contact us if the problem persists.");
+            }
+        };
+        xhr.open('POST', '/ajax/submit/file', true);
+        xhr.send(formData);
+    }
+
+    /**
+     * Check for required form entries
+     * @return {boolean} true if form passed validation
+     */
+    function checkForm(formData) {
+        if ( !formData.get("name") ) {
+            alert("Please enter your name first");
+            return false;
+        }
+        if ( !formData.get("email") ) {
+            alert("Please enter your email so we can reach you if we have any questions");
+            return false;
+        }
+        if ( !formData.get("breeding-program-name") ) {
+            alert("Please select a breeding program");
+            return false;
+        }
+        if ( !formData.get("files") || formData.get("files").size === 0 ) {
+            alert("Please provide the upload file(s)");
+            return false;
+        }
+        return true;
+    }
+
+
+    //
+    // DRAG AND DROP FILE HANDLING
+    //
 
     // Handle files dropped into the drop zone
     const dropZone = document.getElementById("drop-zone");
@@ -173,103 +326,6 @@
         FILES = [];
         fileList.textContent = "";
     });
-
-    function onBreedingProgramChange() {
-        const val = jQuery("#breeding-program").val();
-        jQuery("#breeding-program-other").css("display", val === 'other' ? 'block' : 'none');
-
-        const contactName = jQuery("#breeding-program option:selected").data("contact-name");
-        const contactEmail = jQuery("#breeding-program option:selected").data("contact-email");
-        const contactAlert = jQuery("#breeding-program option:selected").data("contact-alert") === 1;
-        jQuery("#breeding-program-contact-email").text(contactEmail);
-        jQuery("#breeding-program-contact-name").text(contactName);
-        jQuery("#breeding-program-contact").css("display", contactAlert ? 'block' : 'none');
-    }
-
-    jQuery(document).ready(() => {
-        jQuery("#breeding-program").on("change", onBreedingProgramChange);
-        onBreedingProgramChange();
-    });
-
-    /**
-     * Submit the form to the AJAX controller
-     */
-    jQuery("#submit").click(function() {
-        jQuery("#submit").prop("disabled", true);
-
-        var form = document.getElementById('submission-form');
-        var formData = new FormData(form);
-
-        formData.delete("files");
-        for (const file of FILES) {
-            formData.append("files", file);
-        }
-
-        // Add the experiment name, if one is selected
-        const experimentName = jQuery("#breeding-program option:selected").data("experiment-name");
-        if ( experimentName ) {
-            formData.append("experiment_name", experimentName);
-        }
-
-        // Check the form
-        if ( !checkForm(formData) ) {
-            jQuery("#submit").removeAttr("disabled");
-            return;
-        }
-
-        // Submit the form
-        var xhr = new XMLHttpRequest();
-        xhr.onload = function () {
-            if (xhr.readyState === xhr.DONE) {
-                jQuery("#submit").removeAttr("disabled");
-                if (xhr.status === 200) {
-                    try {
-                        var resp = JSON.parse(xhr.response);
-                        if ( resp && resp.status && resp.status === "success" ) {
-                            alert("File(s) submitted. Thank you!");
-                            return;
-                        }
-                        else if ( resp && resp.status && resp.status === "error" ) {
-                            alert("File not submitted: " + resp.message);
-                            return;
-                        }
-                    } catch (exception) {}
-                }
-                alert("There was an error submitting the file.  Please try again later and contact us if the problem persists.");
-            }
-        };
-        xhr.open('POST', '/ajax/submit/file', true);
-        xhr.send(formData);
-    });
-
-
-    /**
-     * Check for required form entries
-     * @return {boolean} true if form passed validation
-     */
-    function checkForm(formData) {
-        if ( !formData.get("name") ) {
-            alert("Please enter your name first");
-            return false;
-        }
-        if ( !formData.get("email") ) {
-            alert("Please enter your email so we can reach you if we have any questions");
-            return false;
-        }
-        if ( !formData.get("breeding-program") ) {
-            alert("Please select a breeding program");
-            return false;
-        }
-        if ( formData.get("breeding-program") === "other" && !formData.get("breeding-program-other") ) {
-            alert("Please provide the name of the breeding program");
-            return false;
-        }
-        if ( !formData.get("files") || formData.get("files").size === 0 ) {
-            alert("Please provide the upload file(s)");
-            return false;
-        }
-        return true;
-    }
 </script>
 
 
