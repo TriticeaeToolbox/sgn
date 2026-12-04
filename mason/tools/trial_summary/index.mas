@@ -6,6 +6,8 @@
 </%args>
 
 <%perl>
+  use JSON;
+
   # sort experiments and breeding programs by name
   @$experiments = sort { $a->{experiment_name} cmp $b->{experiment_name} } @$experiments;
   @$breeding_programs = sort { $a->{breeding_program_name} cmp $b->{breeding_program_name} } @$breeding_programs;
@@ -13,9 +15,8 @@
 
 <& '/page/page_title.mas', title => "Summarize trials" &>
 
-<& /util/import_css.mas, paths => ['tools/trial_summary.css'] &>
-
-<& '/util/import_javascript.mas', classes => [ 'jquery', 'jqueryui', 'popup', 'CXGN.List', 'CXGN.Login','brapi.BrAPI'] &>
+<& /util/import_css.mas, paths => ['tools/trial_summary.css', '/css/selectize.min.css'] &>
+<& /util/import_javascript.mas, classes => [ 'jquery', 'jqueryui', 'selectize-min', 'popup', 'CXGN.List', 'CXGN.Login','brapi.BrAPI'] &>
 
 <style>
   .form-group p {
@@ -47,16 +48,7 @@
                 <br /><br />
 
                 <label for="breeding_program_select_div">Choose a breeding program or experiment:</label>
-                <select id="breeding_program_select" class="form-control" name="breeding_program_select">
-                  <option value="" disabled>-- Experiments and Nurseries --</option>
-% foreach (@$experiments ) {
-                  <option value="<% $_->{experiment_id} %>" <% $_->{experiment_id} == $breeding_program_id ? 'selected' : '' %>><% $_->{experiment_name} %> (<% $_->{breeding_program_name} %>)</option>
-% }
-                  <option value="" disabled>-- Breeding Programs --</option>
-% foreach (@$breeding_programs ) {
-                  <option value="<% $_->{breeding_program_id} %>" <% $_->{breeding_program_id} == $breeding_program_id ? 'selected' : '' %>><% $_->{breeding_program_name} %></option>
-% }
-                </select>
+                <select id="breeding_program_select" class="form-control" name="breeding_program_select"></select>
 
                 <br /><br />
 
@@ -110,41 +102,86 @@
   var programsList;
   var list;
 
-  $(document).ready(function(){
+  jQuery(document).ready(function(){
     if (isLoggedIn()) {
 
       // Set list of years
       get_select_box("years", "year_select_div", { 'auto_generate': 1, default: <% $year || 'undefined' %>, after_load: updateTrials });
-      $("#year_select_div").change(updateTrials);
+      jQuery("#year_select_div").change(updateTrials);
 
-      // Upate list of trials when breeding program / experiment changes
-      $("#breeding_program_select").change(updateTrials);
-      updateTrials();
+      // Set breeding program select box
+      jQuery("#breeding_program_select").selectize({
+        options: [
+% foreach (@$experiments ) {
+          { group: "experiments", value: "<% $_->{experiment_id} %>", experiment_id: "<% $_->{experiment_id} %>", experiment_name: "<% $_->{experiment_name} %>", breeding_program_id: "<% $_->{breeding_program_id} %>", breeding_program_name: "<% $_->{breeding_program_name} %>" },
+% } foreach (@$breeding_programs ) {
+          { group: "programs", value: "<% $_->{breeding_program_id} %>", breeding_program_id: "<% $_->{breeding_program_id} %>", breeding_program_name: "<% $_->{breeding_program_name} %>" },
+% }
+        ],
+        items: [<% $breeding_program_id %>],
+        valueField: "value",
+        optgroups: [
+          { value: "experiments", label: "Experiments & Nurseries" },
+          { value: "programs", label: "Breeding Programs" }
+        ],
+        optgroupValueField: "value",
+        optgroupLabelField: "label",
+        optgroupField: "group",
+        searchField: ["experiment_name", "breeding_program_name" ],
+        render: {
+          item: function(item, escape) {
+            let html = "<div style='background: #eee; padding: 2px 5px; border: 1px solid #ccc; border-radius: 4px; font-weight: semi-bold'>";
+            if ( item?.experiment_name ) {
+              html += `<span>${escape(item.experiment_name)} (${escape(item.breeding_program_name)})</span>`;
+            }
+            else if ( item?.breeding_program_name ) {
+              html += `<span>${escape(item.breeding_program_name)}</span>`;
+            }
+            html += "</div>";
+            return html;
+          },
+          option: function(item, escape) {
+            let html = "<div style='display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 10px'>";
+            if ( item?.experiment_name ) {
+              html += `<span>${escape(item.experiment_name)}</span>`;
+              html += `<span class="label label-default">${escape(item.breeding_program_name)}</span>`;
+            } else if ( item?.breeding_program_name ) {
+              html += `<span>${escape(item.breeding_program_name)}</span>`;
+            }
+            html += "</div>";
+            return html;
+          },
+          optgroup_header: function(data, escape) {
+            return `<div style='padding: 10px'><h4>${escape(data.label)}</h4></div>`;
+          }
+        },
+        onChange: updateTrials
+      });
 
       // Get lists of Trials and set select menu
       list = new CXGN.List();
       var select_html = list.listSelect('trials', ['trials'], ' ', undefined, undefined);
-      $('#trials_list_select_container').html(select_html);
+      jQuery('#trials_list_select_container').html(select_html);
 
       // Set trial selection change listener to update traits
-      $(".trial-selection").change(updateTraits);
+      jQuery(".trial-selection").change(updateTraits);
 
-      $("#trials-clear-all").on("click", () => {
-        $('#trials_select option').prop('selected', false);
+      jQuery("#trials-clear-all").on("click", () => {
+        jQuery('#trials_select option').prop('selected', false);
         updateTraits();
       });
-      $("#trials-select-all").on("click", () => {
-        $('#trials_select option').prop('selected', true);
+      jQuery("#trials-select-all").on("click", () => {
+        jQuery('#trials_select option').prop('selected', true);
         updateTraits();
       });
 
       // Set Summarize listener
-      $("#summarize").attr("disabled", true);
-      $("#summarize").on("click", summarize);
+      jQuery("#summarize").attr("disabled", true);
+      jQuery("#summarize").on("click", summarize);
 
     }
     else {
-      $('#trials_list_select').html('<option selected="selected">You must be logged in to use lists.</option>');
+      jQuery('#trials_list_select').html('<option selected="selected">You must be logged in to use lists.</option>');
     }
   })
 
@@ -153,10 +190,10 @@
    */
   function updateTrials() {
     setTimeout(() => {
-      var breeding_program_id = $("#breeding_program_select").val();
-      var year = $("#year_select").val();
+      var breeding_program_id = jQuery("#breeding_program_select").val();
+      var year = jQuery("#year_select").val();
       if ( breeding_program_id !== previously_selected_breeding_program || year !== previously_selected_year ) {
-        get_select_box('trials', 'trials_select_div', { 'id': 'trials_select', 'multiple':1, breeding_program_id, year });
+        get_select_box('trials', 'trials_select_div', { 'id': 'trials_select', 'multiple':1, 'breeding_program_id': breeding_program_id, 'year': year });
         previously_selected_breeding_program = breeding_program_id;
         previously_selected_year = year;
       }
@@ -169,11 +206,11 @@
    * Upate the list of traits when the trials change
    */
   function updateTraits() {
-    const source = $("#trial_selection_tabs").children(".active").data("source");
+    const source = jQuery("#trial_selection_tabs").children(".active").data("source");
 
     // Indicate loading and disable summarize button
-    $("#trait_select").attr("disabled", true);
-    $("#summarize").attr("disabled", true);
+    jQuery("#trait_select").attr("disabled", true);
+    jQuery("#summarize").attr("disabled", true);
 
     // Get traits for Trials in selected List
     clearTimeout(updateTraitsTimeout);
@@ -181,16 +218,16 @@
       var ids = [];
 
       if ( source === 'list' ) {
-        var trial_list_id = $('#trials_list_select').val();
+        var trial_list_id = jQuery('#trials_list_select').val();
         var item_data = list.getListData(trial_list_id);
         ids = list.transform2Ids(trial_list_id, item_data);
-        $("#trials-clear-all").attr("disabled", false);
-        $("#trials-select-all").attr("disabled", false);
+        jQuery("#trials-clear-all").attr("disabled", false);
+        jQuery("#trials-select-all").attr("disabled", false);
       }
       else {
-        ids = $("#trials_select").val();
-        $("#trials-clear-all").attr("disabled", ids.length === 0);
-        $("#trials-select-all").attr("disabled", ids.length === $("#trials_select option").length);
+        ids = jQuery("#trials_select").val();
+        jQuery("#trials-clear-all").attr("disabled", ids.length === 0);
+        jQuery("#trials-select-all").attr("disabled", ids.length === jQuery("#trials_select option").length);
       }
 
       if ( ids.length > 0 ) {
@@ -212,17 +249,17 @@
       return { id: e.observationVariableDbId, name: e.observationVariableName, target_scale: e.additionalInfo?.conversion?.target_scale }
     });
 
-    $("#trait_select option").remove();
+    jQuery("#trait_select option").remove();
     for ( let i = 0; i < traits.length; i++ ) {
-      $("#trait_select").append("<option value='" + traits[i].id + "' data-target-scale='" + (traits[i].target_scale||'') + "'>" + traits[i].name + "</option>");
+      jQuery("#trait_select").append("<option value='" + traits[i].id + "' data-target-scale='" + (traits[i].target_scale||'') + "'>" + traits[i].name + "</option>");
     }
-    $("#trait_select").attr("disabled",false);
-    $("#trait_select").change(function() {
-      if ( $("#trait_select").children("option:selected").length > 0 ) {
-        $("#summarize").attr("disabled", false);
+    jQuery("#trait_select").attr("disabled",false);
+    jQuery("#trait_select").change(function() {
+      if ( jQuery("#trait_select").children("option:selected").length > 0 ) {
+        jQuery("#summarize").attr("disabled", false);
       }
       else {
-        $("#summarize").attr("disabled", true);
+        jQuery("#summarize").attr("disabled", true);
       }
     });
 
@@ -234,25 +271,25 @@
   function summarize() {
     let url = "/tools/trial/summary/results";
     const params = {};
-    const source = $("#trial_selection_tabs").children(".active").data("source");
+    const source = jQuery("#trial_selection_tabs").children(".active").data("source");
 
     params.trial_ids = [];
     if ( source === 'list' ) {
-      var trial_list_id = $('#trials_list_select').val();
+      var trial_list_id = jQuery('#trials_list_select').val();
       var item_data = list.getListData(trial_list_id);
       var ids = list.transform2Ids(trial_list_id, item_data);
       params.trial_ids = ids;
     }
     else {
-      $("#trials_select").children("option:selected").each(function() {
-        params.trial_ids.push($(this).val());
+      jQuery("#trials_select").children("option:selected").each(function() {
+        params.trial_ids.push(jQuery(this).val());
       });
     }
 
     params.trait_ids = [];
-    $("#trait_select").children("option:selected").each(function() {
-      var trait_id = $(this).val();
-      var trait_target_scale = $(this).data("target-scale");
+    jQuery("#trait_select").children("option:selected").each(function() {
+      var trait_id = jQuery(this).val();
+      var trait_target_scale = jQuery(this).data("target-scale");
       params.trait_ids.push(trait_target_scale && trait_target_scale !== "" ? `${trait_id}:${trait_target_scale}` : trait_id);
     });
 
