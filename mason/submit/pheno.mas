@@ -109,6 +109,7 @@
 
     jQuery(document).ready(() => {
         jQuery("#breeding-program").selectize({
+            placeholder: "Click to select an option, type to filter options, or enter a new name if not listed",
             options: [
 % foreach (@$experiments ) {
                 { group: "experiments", value: btoa('<% encode_json $_ %>'), experiment_id: "<% $_->{experiment_id} %>", experiment_name: "<% $_->{experiment_name} %>", breeding_program_id: "<% $_->{breeding_program_id} %>", breeding_program_name: "<% $_->{breeding_program_name} %>" },
